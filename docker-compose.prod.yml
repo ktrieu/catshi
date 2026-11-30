@@ -53,6 +53,19 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     command: daemon --docker
 
+  catshi-frontend:
+    image: ghcr.io/ktrieu/catshi-frontend:${CATSHI_IMAGE_TAG:?CATSHI_IMAGE_TAG must be set}
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT}:80"
+    environment:
+      - API_URL=http://catshi-api:${API_PORT}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.catshi.rule=Host(`catshi.fun`)
+      - traefik.http.routers.catshi.entrypoints=web
+      - traefik.http.services.catshi.loadbalancer.server.port=80
+
 networks:
   default:
     name: ${DOCKER_NETWORK:?DOCKER_NETWORK must be set}
