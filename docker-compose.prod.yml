@@ -21,6 +21,7 @@ services:
       - FRONTEND_BASE_URL=${FRONTEND_BASE_URL}
     labels:
       ofelia.enabled: "true"
+      catshi.scheduler: "ofelia"
       ofelia.job-exec.daily-digest.schedule: "0 0 9 * * *"
       ofelia.job-exec.daily-digest.command: "bot daily_digest"
 
@@ -51,7 +52,7 @@ services:
       - TZ=America/Toronto
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    command: daemon --docker
+    command: daemon --docker -f "label=catshi.scheduler=ofelia"
 
   catshi-frontend:
     image: ghcr.io/ktrieu/catshi-frontend:${CATSHI_IMAGE_TAG:?CATSHI_IMAGE_TAG must be set}
