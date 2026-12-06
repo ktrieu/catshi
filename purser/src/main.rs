@@ -1,13 +1,40 @@
 use std::{env, sync::Arc};
 
+use clap::{Parser, Subcommand};
 use common::store::CatshiDb;
 use log::info;
 use serenity::{
     Client,
-    all::{Context, EventHandler, FullEvent, GatewayIntents, GenericChannelId, Message, Token},
+    all::{
+        Context, EventHandler, FullEvent, GatewayIntents, GenericChannelId, Message, Timestamp,
+        Token,
+    },
     async_trait,
 };
 use simplelog::{ColorChoice, Config, LevelFilter, TermLogger, TerminalMode};
+
+mod backfill;
+
+#[derive(Subcommand)]
+enum Commands {
+    #[command(name = "backfill")]
+    Backfill {
+        #[arg(long, value_parser = parse_timestamp)]
+        after: Option<Timestamp>,
+        #[arg(long)]
+        limit: Option<u64>,
+    },
+}
+
+#[derive(Parser)]
+struct Args {
+    #[command(subcommand)]
+    commands: Option<Commands>,
+}
+
+fn parse_timestamp(input: &str) -> Result<Timestamp, String> {
+    Timestamp::parse(input).map_err(|e| format!("expected an RFC 3339 timestamp: {e}"))
+}
 
 struct Handler {
     channel_id: GenericChannelId,
@@ -46,26 +73,39 @@ impl EventHandler for Handler {
 
 #[tokio::main]
 async fn main() {
+    let args = Args::parse();
+
+    let terminal_mode = match &args.commands {
+        Some(Commands::Backfill { .. }) => TerminalMode::Stderr,
+        None => TerminalMode::Stdout,
+    };
     TermLogger::init(
         LevelFilter::Info,
         Config::default(),
-        TerminalMode::Stdout,
+        terminal_mode,
         ColorChoice::Auto,
     )
     .expect("logger initialization should succeed");
 
     dotenvy::dotenv().ok();
 
-    let pg_url = env::var("POSTGRES_URL").expect("POSTGRES_URL should be set");
-    let db = CatshiDb::new(&pg_url)
-        .await
-        .expect("DB initialization should succeed");
-
     let channel_id = env::var("CF_ARCHIVE_CHANNEL_ID")
         .expect("CF_ARCHIVE_CHANNEL_ID should be set")
         .parse::<u64>()
         .expect("CF_ARCHIVE_CHANNEL_ID should be a valid u64");
     let channel_id = GenericChannelId::new(channel_id);
+
+    if let Some(Commands::Backfill { after, limit }) = args.commands {
+        backfill::run(channel_id, after, limit)
+            .await
+            .expect("backfill should succeed");
+        return;
+    }
+
+    let pg_url = env::var("POSTGRES_URL").expect("POSTGRES_URL should be set");
+    let db = CatshiDb::new(&pg_url)
+        .await
+        .expect("DB initialization should succeed");
 
     let handler = Arc::new(Handler { channel_id, db });
 
