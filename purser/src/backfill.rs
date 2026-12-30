@@ -6,7 +6,7 @@ use async_stream::try_stream;
 use common::store::CatshiDb;
 use common::store::cf_archive::{CfArchiveStore, CreateCfArchiveEntry, DbCfArchiveStore};
 use common::store::user::{DbUser, DbUserStore, UserStore};
-use log::info;
+use log::{info, warn};
 use serenity::all::{
     GenericChannelId, GetMessages, Message, MessageId, Timestamp, Token, User, UserId,
 };
@@ -119,7 +119,10 @@ pub async fn run(
         }
 
         let msg = next?;
-        let parsed = parse_message(&msg.content);
+        let parsed = parse_message(&msg.content).unwrap_or_else(|e| {
+            warn!("skipping malformed game message {}: {e:#}", msg.id);
+            None
+        });
 
         if let Some(p) = parsed {
             if let Some(s) = state {
@@ -163,7 +166,10 @@ pub async fn run(
 
     let rows: Vec<CreateCfArchiveEntry> = states
         .into_iter()
-        .map(|s| state_to_row(&s, &users_map))
+        .map(|s| {
+            state_to_row(&s, &users_map)
+                .with_context(|| format!("failed to process message {}", s.init_message.id))
+        })
         .collect::<anyhow::Result<Vec<CreateCfArchiveEntry>>>()?;
 
     let cf_archive_store = DbCfArchiveStore {};
