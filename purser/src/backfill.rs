@@ -1,7 +1,16 @@
-use anyhow::{Context, bail};
+use std::collections::{HashMap, HashSet};
+use std::env;
+
+use anyhow::{Context, anyhow, bail};
 use async_stream::try_stream;
+use common::store::CatshiDb;
+use common::store::cf_archive::{CfArchiveEntry, CfArchiveStore, DbCfArchiveStore};
+use common::store::user::{DbUser, DbUserStore, UserStore};
 use log::info;
-use serenity::all::{GenericChannelId, GetMessages, Message, MessageId, Timestamp, Token, User};
+use serde_json::json;
+use serenity::all::{
+    GenericChannelId, GetMessages, Message, MessageId, Timestamp, Token, User, UserId,
+};
 use serenity::futures::{Stream, StreamExt, pin_mut};
 use serenity::http::Http;
 
@@ -49,9 +58,34 @@ fn channel_messages(
 
 #[derive(Debug)]
 struct StreamState {
+    init_message: Message,
     messages: Vec<String>,
-    _result: ParseResult,
+    result: ParseResult,
     user: User,
+}
+
+fn state_to_row(
+    state: &StreamState,
+    users_map: &HashMap<String, DbUser>,
+) -> anyhow::Result<CfArchiveEntry> {
+    let results = json!(&state.result.results);
+    let game_number = state.result.game_number.parse::<i32>()?;
+
+    let discord_id = state.user.id.to_string();
+
+    let user = users_map
+        .get(&discord_id)
+        .ok_or(anyhow!("no matching DB user found for {discord_id}"))?;
+
+    Ok(CfArchiveEntry {
+        id: 0,
+        game_number,
+        message_id: state.init_message.id.to_string(),
+        posted_at: state.init_message.timestamp.unix_timestamp(),
+        results,
+        user_id: user.id,
+        grouped: false,
+    })
 }
 
 pub async fn run(
@@ -60,6 +94,7 @@ pub async fn run(
     limit: Option<u64>,
 ) -> anyhow::Result<()> {
     let http = Http::new(Token::from_env("DISCORD_TOKEN").context("DISCORD_TOKEN should be set")?);
+    let pg_url = env::var("POSTGRES_URL").context("POSTGRES_URL should be set")?;
 
     let cursor = match after {
         Some(timestamp) => snowflake_after(timestamp)?,
@@ -74,6 +109,7 @@ pub async fn run(
     let mut state: Option<StreamState> = None;
 
     let mut states: Vec<StreamState> = Vec::new();
+    let mut discord_ids: HashSet<UserId> = HashSet::new();
 
     while let Some(next) = msg_stream.next().await {
         // Only break on limit if we're not in the middle of processing something
@@ -92,10 +128,12 @@ pub async fn run(
                 states.push(s);
             }
             state = Some(StreamState {
+                init_message: msg.clone(),
                 messages: vec![p.message.clone()],
-                _result: p,
-                user: msg.author,
+                result: p,
+                user: msg.author.clone(),
             });
+            discord_ids.insert(msg.author.id);
         } else if let Some(s) = &mut state {
             if s.user != msg.author {
                 states.push(state.take().unwrap());
@@ -111,8 +149,28 @@ pub async fn run(
         states.push(s);
     }
 
-    // TODO: process
+    let mut tx = CatshiDb::new(&pg_url).await?.begin().await?;
+
     info!("found {} games", states.len());
+    let user_store = DbUserStore {};
+    let users_flat = user_store
+        .get_by_discord_ids(&mut tx, discord_ids.into_iter().collect())
+        .await?;
+
+    let users_map: HashMap<String, DbUser> = users_flat
+        .into_iter()
+        .map(|u| (u.discord_id.clone(), u))
+        .collect();
+
+    let rows: Vec<CfArchiveEntry> = states
+        .into_iter()
+        .map(|s| state_to_row(&s, &users_map))
+        .collect::<anyhow::Result<Vec<CfArchiveEntry>>>()?;
+
+    let cf_archive_store = DbCfArchiveStore {};
+    cf_archive_store.bulk_insert(&mut tx, rows).await?;
+
+    tx.commit().await?;
 
     Ok(())
 }

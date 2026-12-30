@@ -1,6 +1,7 @@
 use regex::regex;
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug)]
+#[derive(Debug, Serialize, Deserialize)]
 pub enum QuestionResult {
     Cat,
     Fish,
@@ -22,8 +23,8 @@ impl TryFrom<char> for QuestionResult {
 
 #[derive(Debug)]
 pub struct ParseResult {
-    pub _game_number: String,
-    pub _results: [QuestionResult; 10],
+    pub game_number: String,
+    pub results: [QuestionResult; 10],
     pub message: String,
 }
 
@@ -45,8 +46,8 @@ pub fn parse_message(message: &str) -> Option<ParseResult> {
     let additional = &game_match.get(3).map(|m| m.as_str()).unwrap_or("");
 
     Some(ParseResult {
-        _game_number: game_number.to_string(),
-        _results: results.try_into().expect("results should have length 10"),
+        game_number: game_number.to_string(),
+        results: results.try_into().expect("results should have length 10"),
         message: additional.trim().to_string(),
     })
 }
