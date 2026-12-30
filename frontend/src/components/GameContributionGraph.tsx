@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { CfGameSummary } from '../lib/api'
 
 const GROUP_SIZE = 10
@@ -59,6 +59,10 @@ export function GameContributionGraph({
   const latestGroup = Math.floor(latestGame / GROUP_SIZE)
   const earliestGroup = Math.floor(earliestGame / GROUP_SIZE)
   const hoveredGame = hovered && gamesByNumber.get(hovered.gameNumber)
+
+  useEffect(() => {
+    gridRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [])
 
   const moveFocus = (e: KeyboardEvent, gameNumber: number) => {
     const step = KEY_STEPS[e.key]

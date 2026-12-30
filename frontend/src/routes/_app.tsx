@@ -38,7 +38,8 @@ function Navbar() {
           Election 2026
         </Link>
         <Link
-          to="/catfishing"
+          to="/catfishing/{-$gameNumber}"
+          params={{ gameNumber: undefined }}
           className="text-gray-700 hover:text-black [&.active]:font-semibold [&.active]:text-black"
         >
           Catfishing

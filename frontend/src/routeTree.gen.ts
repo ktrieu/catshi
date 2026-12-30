@@ -11,9 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppCatfishingRouteImport } from './routes/_app/catfishing'
 import { Route as AppElection2026RouteImport } from './routes/_app/election-2026'
 import { Route as LoginTokenRouteImport } from './routes/login.$token'
+import { Route as AppCatfishingChar123GameNumberChar125RouteImport } from './routes/_app/catfishing.{-$gameNumber}'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -22,11 +22,6 @@ const AppRoute = AppRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCatfishingRoute = AppCatfishingRouteImport.update({
-  id: '/catfishing',
-  path: '/catfishing',
   getParentRoute: () => AppRoute,
 } as any)
 const AppElection2026Route = AppElection2026RouteImport.update({
@@ -39,39 +34,46 @@ const LoginTokenRoute = LoginTokenRouteImport.update({
   path: '/login/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppCatfishingChar123GameNumberChar125Route =
+  AppCatfishingChar123GameNumberChar125RouteImport.update({
+    id: '/catfishing/{-$gameNumber}',
+    path: '/catfishing/{-$gameNumber}',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
-  '/catfishing': typeof AppCatfishingRoute
   '/election-2026': typeof AppElection2026Route
   '/login/$token': typeof LoginTokenRoute
+  '/catfishing/{-$gameNumber}': typeof AppCatfishingChar123GameNumberChar125Route
 }
 export interface FileRoutesByTo {
-  '/catfishing': typeof AppCatfishingRoute
   '/election-2026': typeof AppElection2026Route
   '/login/$token': typeof LoginTokenRoute
   '/': typeof AppIndexRoute
+  '/catfishing/{-$gameNumber}': typeof AppCatfishingChar123GameNumberChar125Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
-  '/_app/catfishing': typeof AppCatfishingRoute
   '/_app/election-2026': typeof AppElection2026Route
   '/login/$token': typeof LoginTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/catfishing/{-$gameNumber}': typeof AppCatfishingChar123GameNumberChar125Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/catfishing' | '/election-2026' | '/login/$token'
+  fullPaths:
+    '/' | '/election-2026' | '/login/$token' | '/catfishing/{-$gameNumber}'
   fileRoutesByTo: FileRoutesByTo
-  to: '/catfishing' | '/election-2026' | '/login/$token' | '/'
+  to: '/election-2026' | '/login/$token' | '/' | '/catfishing/{-$gameNumber}'
   id:
     | '__root__'
     | '/_app'
-    | '/_app/catfishing'
     | '/_app/election-2026'
     | '/login/$token'
     | '/_app/'
+    | '/_app/catfishing/{-$gameNumber}'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -95,13 +97,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/catfishing': {
-      id: '/_app/catfishing'
-      path: '/catfishing'
-      fullPath: '/catfishing'
-      preLoaderRoute: typeof AppCatfishingRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/election-2026': {
       id: '/_app/election-2026'
       path: '/election-2026'
@@ -116,19 +111,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/catfishing/{-$gameNumber}': {
+      id: '/_app/catfishing/{-$gameNumber}'
+      path: '/catfishing/{-$gameNumber}'
+      fullPath: '/catfishing/{-$gameNumber}'
+      preLoaderRoute: typeof AppCatfishingChar123GameNumberChar125RouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
-  AppCatfishingRoute: typeof AppCatfishingRoute
   AppElection2026Route: typeof AppElection2026Route
   AppIndexRoute: typeof AppIndexRoute
+  AppCatfishingChar123GameNumberChar125Route: typeof AppCatfishingChar123GameNumberChar125Route
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppCatfishingRoute: AppCatfishingRoute,
   AppElection2026Route: AppElection2026Route,
   AppIndexRoute: AppIndexRoute,
+  AppCatfishingChar123GameNumberChar125Route:
+    AppCatfishingChar123GameNumberChar125Route,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
