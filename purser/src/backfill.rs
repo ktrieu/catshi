@@ -104,6 +104,7 @@ pub async fn run(
 
     let mut processed = 0;
     let mut state: Option<StreamState> = None;
+    let mut last_ts = Timestamp::from_unix_timestamp(0).unwrap();
 
     let mut states: Vec<StreamState> = Vec::new();
     let mut discord_ids: HashSet<UserId> = HashSet::new();
@@ -140,6 +141,7 @@ pub async fn run(
         }
 
         processed += 1;
+        last_ts = msg.timestamp;
     }
 
     if let Some(s) = state {
@@ -168,6 +170,8 @@ pub async fn run(
     cf_archive_store.bulk_insert(&mut tx, rows).await?;
 
     tx.commit().await?;
+
+    info!("processing completed. last msg ts: {}", last_ts.to_string());
 
     Ok(())
 }
