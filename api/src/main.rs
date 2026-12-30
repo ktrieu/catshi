@@ -12,6 +12,7 @@ use crate::{session_store::PgSessionStore, state::AppState};
 
 mod auth;
 mod catfishing;
+mod cf_archive;
 mod discord;
 mod error;
 mod markets;
@@ -51,6 +52,7 @@ async fn main() {
         .route("/markets/", get(markets::list_markets))
         .route("/elxn26/markets/", get(markets::get_elxn26_markets))
         .route("/catfishing/", get(catfishing::list_games))
+        .route("/cf_archive/games/", get(cf_archive::list_game_summaries))
         .route("/trade/", post(trade::post_trade))
         .route("/trade/quote/", get(trade::get_quote))
         .layer(session_layer);

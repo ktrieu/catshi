@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use sqlx::{query, types::JsonValue};
+use sqlx::{query, query_as, types::JsonValue};
 use trait_variant::make;
 
 use crate::store::DbExecutor;
@@ -33,6 +33,13 @@ pub struct CreateCfArchiveEntry {
     pub grouped: bool,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct CfArchiveGameSummary {
+    pub game_number: i32,
+    pub unique_players: i64,
+    pub avg_score: f64,
+}
+
 #[make(Send)]
 pub trait CfArchiveStore {
     async fn bulk_insert(
@@ -40,6 +47,11 @@ pub trait CfArchiveStore {
         db: &mut impl DbExecutor,
         entries: Vec<CreateCfArchiveEntry>,
     ) -> anyhow::Result<()>;
+
+    async fn list_game_summaries(
+        &self,
+        db: &mut impl DbExecutor,
+    ) -> anyhow::Result<Vec<CfArchiveGameSummary>>;
 }
 
 #[derive(Debug, Clone)]
@@ -103,5 +115,37 @@ impl CfArchiveStore for DbCfArchiveStore {
         .await?;
 
         Ok(())
+    }
+
+    async fn list_game_summaries(
+        &self,
+        db: &mut impl DbExecutor,
+    ) -> anyhow::Result<Vec<CfArchiveGameSummary>> {
+        let summaries = query_as!(
+            CfArchiveGameSummary,
+            r#"
+            SELECT
+                game_number,
+                COUNT(DISTINCT user_id) AS "unique_players!",
+                AVG(scores.score)::FLOAT8 AS "avg_score!"
+            FROM cf_archive
+            CROSS JOIN LATERAL (
+                SELECT SUM(
+                    CASE result
+                        WHEN 'cat' THEN 1
+                        WHEN 'egg' THEN 0.5
+                        ELSE 0
+                    END
+                ) AS score
+                FROM jsonb_array_elements_text(results) AS result
+            ) AS scores
+            GROUP BY game_number
+            ORDER BY game_number DESC
+            "#,
+        )
+        .fetch_all(db.psql())
+        .await?;
+
+        Ok(summaries)
     }
 }

@@ -3,8 +3,8 @@ use std::sync::Arc;
 use serenity::http::Http;
 
 use common::store::{
-    CatshiDb, catfishing::DbCatfishingStore, instrument::DbInstrumentStore,
-    login_token::DbLoginTokenStore, market::DbMarketStore, order::DbOrderStore,
+    CatshiDb, catfishing::DbCatfishingStore, cf_archive::DbCfArchiveStore,
+    instrument::DbInstrumentStore, login_token::DbLoginTokenStore, market::DbMarketStore, order::DbOrderStore,
     position::DbPositionStore, transfer::DbTransferStore, user::DbUserStore,
 };
 
@@ -12,6 +12,7 @@ use common::store::{
 pub struct AppState {
     pub db: Arc<CatshiDb>,
     pub cf_store: DbCatfishingStore,
+    pub cf_archive_store: DbCfArchiveStore,
     pub login_token_store: DbLoginTokenStore,
     pub user_store: DbUserStore,
     pub instrument_store: DbInstrumentStore,
@@ -30,6 +31,7 @@ impl AppState {
             guild_id,
             http,
             cf_store: DbCatfishingStore {},
+            cf_archive_store: DbCfArchiveStore {},
             login_token_store: DbLoginTokenStore {},
             user_store: DbUserStore {},
             instrument_store: DbInstrumentStore {},
