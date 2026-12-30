@@ -7,7 +7,6 @@ use common::store::CatshiDb;
 use common::store::cf_archive::{CfArchiveEntry, CfArchiveStore, DbCfArchiveStore};
 use common::store::user::{DbUser, DbUserStore, UserStore};
 use log::info;
-use serde_json::json;
 use serenity::all::{
     GenericChannelId, GetMessages, Message, MessageId, Timestamp, Token, User, UserId,
 };
@@ -68,7 +67,6 @@ fn state_to_row(
     state: &StreamState,
     users_map: &HashMap<String, DbUser>,
 ) -> anyhow::Result<CfArchiveEntry> {
-    let results = json!(&state.result.results);
     let game_number = state.result.game_number.parse::<i32>()?;
 
     let discord_id = state.user.id.to_string();
@@ -82,7 +80,7 @@ fn state_to_row(
         game_number,
         message_id: state.init_message.id.to_string(),
         posted_at: state.init_message.timestamp.unix_timestamp(),
-        results,
+        results: state.result.results,
         user_id: user.id,
         grouped: false,
     })

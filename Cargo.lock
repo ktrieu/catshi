@@ -484,6 +484,8 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "log",
+ "serde",
+ "serde_json",
  "serenity",
  "sqlx",
  "tokio",
@@ -1742,8 +1744,6 @@ dependencies = [
  "dotenvy",
  "log",
  "regex",
- "serde",
- "serde_json",
  "serenity",
  "simplelog",
  "tokio",

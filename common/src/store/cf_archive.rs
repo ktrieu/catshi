@@ -1,14 +1,23 @@
+use serde::{Deserialize, Serialize};
 use sqlx::{query, types::JsonValue};
 use trait_variant::make;
 
 use crate::store::DbExecutor;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum QuestionResult {
+    Cat,
+    Fish,
+    Egg,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct CfArchiveEntry {
     pub id: i32,
     pub game_number: i32,
     pub message_id: String,
-    pub results: JsonValue,
+    pub results: [QuestionResult; 10],
     pub posted_at: i64,
     pub user_id: i32,
     pub grouped: bool,
@@ -43,7 +52,7 @@ impl CfArchiveStore for DbCfArchiveStore {
         for e in entries {
             game_numbers.push(e.game_number);
             message_ids.push(e.message_id);
-            results.push(e.results);
+            results.push(serde_json::to_value(e.results)?);
             posted_ats.push(e.posted_at);
             user_ids.push(e.user_id);
             groupeds.push(e.grouped);

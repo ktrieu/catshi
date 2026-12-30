@@ -1,24 +1,12 @@
+use common::store::cf_archive::QuestionResult;
 use regex::regex;
-use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum QuestionResult {
-    Cat,
-    Fish,
-    Egg,
-}
-
-impl TryFrom<char> for QuestionResult {
-    type Error = ();
-
-    fn try_from(value: char) -> Result<Self, Self::Error> {
-        match value {
-            '🐟' => Ok(QuestionResult::Cat),
-            '🐈' => Ok(QuestionResult::Fish),
-            '🥚' => Ok(QuestionResult::Egg),
-            _ => Err(()),
-        }
+fn question_result_from_char(value: char) -> Option<QuestionResult> {
+    match value {
+        '🐟' => Some(QuestionResult::Fish),
+        '🐈' => Some(QuestionResult::Cat),
+        '🥚' => Some(QuestionResult::Egg),
+        _ => None,
     }
 }
 
@@ -40,9 +28,8 @@ pub fn parse_message(message: &str) -> Option<ParseResult> {
 
     let results: Vec<QuestionResult> = results
         .chars()
-        .map(|c| QuestionResult::try_from(c))
-        .collect::<Result<Vec<QuestionResult>, ()>>()
-        .ok()?;
+        .map(question_result_from_char)
+        .collect::<Option<Vec<QuestionResult>>>()?;
 
     let additional = &game_match.get(3).map(|m| m.as_str()).unwrap_or("");
 
