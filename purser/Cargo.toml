@@ -12,3 +12,5 @@ simplelog = "0.12.2"
 log = "0.4.29"
 clap = { version = "4.6.6", features = ["derive"] }
 common = { version = "0.1.0", path = "../common" }
+regex = "1.13.2"
+async-stream = "0.3.6"

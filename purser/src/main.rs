@@ -14,6 +14,7 @@ use serenity::{
 use simplelog::{ColorChoice, Config, LevelFilter, TermLogger, TerminalMode};
 
 mod backfill;
+mod parse;
 
 #[derive(Subcommand)]
 enum Commands {

@@ -1,0 +1,52 @@
+use regex::regex;
+
+#[derive(Debug)]
+pub enum QuestionResult {
+    Cat,
+    Fish,
+    Egg,
+}
+
+impl TryFrom<char> for QuestionResult {
+    type Error = ();
+
+    fn try_from(value: char) -> Result<Self, Self::Error> {
+        match value {
+            '🐟' => Ok(QuestionResult::Cat),
+            '🐈' => Ok(QuestionResult::Fish),
+            '🥚' => Ok(QuestionResult::Egg),
+            _ => Err(()),
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct ParseResult {
+    pub _game_number: String,
+    pub _results: [QuestionResult; 10],
+    pub message: String,
+}
+
+pub fn parse_message(message: &str) -> Option<ParseResult> {
+    let game_regex =
+        regex!(r"catfishing\.net\n#([0-9]*) - [0-9]*\/[0-9]*\n([🐟🐈🥚]+\n[🐟🐈🥚]+)(?s)(\n.*)?");
+
+    let game_match = game_regex.captures(message)?;
+    let game_number = &game_match[1];
+
+    let results = game_match[2].replace("\n", "");
+
+    let results: Vec<QuestionResult> = results
+        .chars()
+        .map(|c| QuestionResult::try_from(c))
+        .collect::<Result<Vec<QuestionResult>, ()>>()
+        .ok()?;
+
+    let additional = &game_match.get(3).map(|m| m.as_str()).unwrap_or("");
+
+    Some(ParseResult {
+        _game_number: game_number.to_string(),
+        _results: results.try_into().expect("results should have length 10"),
+        message: additional.trim().to_string(),
+    })
+}

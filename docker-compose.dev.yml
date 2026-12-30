@@ -62,6 +62,7 @@ services:
     environment:
       - POSTGRES_URL=postgres://catshi:catshi@postgres:5432/catshi
       - SQLX_OFFLINE=true
+      - CF_ARCHIVE_CHANNEL_ID=880846217565851708
     volumes:
       - ./purser:/app/purser
       - ./bot:/app/bot
