@@ -185,3 +185,40 @@ export const elxn26MarketsQueryOptions = queryOptions({
     return res.json()
   },
 })
+
+export interface CfGameSummary {
+  game_number: number
+  unique_players: number
+  avg_score: number
+}
+
+export const cfGameSummariesQueryOptions = queryOptions({
+  queryKey: ['cf_archive', 'games'],
+  queryFn: async (): Promise<CfGameSummary[]> => {
+    const res = await apiFetch('/cf_archive/games/')
+    return res.json()
+  },
+})
+
+export type CfQuestionResult = 'cat' | 'fish' | 'egg'
+
+export interface CfGameEntry {
+  message_url: string
+  user: Pick<AuthUser, 'id' | 'discord_id' | 'name'>
+  results: CfQuestionResult[]
+  grouped: boolean
+}
+
+export interface CfGameDetails {
+  game_number: number
+  entries: CfGameEntry[]
+}
+
+export const cfGameQueryOptions = (gameNumber: number) =>
+  queryOptions({
+    queryKey: ['cf_archive', 'games', gameNumber],
+    queryFn: async (): Promise<CfGameDetails> => {
+      const res = await apiFetch(`/cf_archive/games/${gameNumber}/`)
+      return res.json()
+    },
+  })

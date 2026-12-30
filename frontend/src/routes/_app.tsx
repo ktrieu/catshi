@@ -37,6 +37,12 @@ function Navbar() {
         >
           Election 2026
         </Link>
+        <Link
+          to="/catfishing"
+          className="text-gray-700 hover:text-black [&.active]:font-semibold [&.active]:text-black"
+        >
+          Catfishing
+        </Link>
         <span className="ml-auto text-gray-500">{user?.name}</span>
       </nav>
     </header>
