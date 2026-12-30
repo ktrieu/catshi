@@ -39,3 +39,19 @@ pub fn parse_message(message: &str) -> Option<ParseResult> {
         message: additional.trim().to_string(),
     })
 }
+
+pub fn is_group_cf(messages: &Vec<String>) -> bool {
+    // Some bullshit heuristics here:
+    let Some(first_msg) = messages.get(0).cloned() else {
+        return false;
+    };
+
+    let first_msg = first_msg.to_lowercase();
+
+    if first_msg.starts_with("||") {
+        // People don't announce joint in spoilers
+        return false;
+    }
+
+    return first_msg.starts_with("joint") || first_msg.starts_with("with");
+}

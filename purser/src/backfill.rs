@@ -13,7 +13,7 @@ use serenity::all::{
 use serenity::futures::{Stream, StreamExt, pin_mut};
 use serenity::http::Http;
 
-use crate::parse::{ParseResult, parse_message};
+use crate::parse::{ParseResult, is_group_cf, parse_message};
 
 const DISCORD_EPOCH_MS: i64 = 1_420_070_400_000;
 const PAGE_SIZE: u64 = 100;
@@ -81,7 +81,7 @@ fn state_to_row(
         posted_at: state.init_message.timestamp.unix_timestamp(),
         results: state.result.results,
         user_id: user.id,
-        grouped: false,
+        grouped: is_group_cf(&state.messages),
     })
 }
 
