@@ -19,8 +19,9 @@ pub struct ParseResult {
 }
 
 pub fn parse_message(message: &str) -> anyhow::Result<Option<ParseResult>> {
-    let game_regex =
-        regex!(r"catfishing\.net\n#([0-9]*) - [0-9]*\/[0-9]*\n([🐟🐈🥚]+\n[🐟🐈🥚]+)(?s)(\n.*)?");
+    let game_regex = regex!(
+        r"catfishing\.net.*\n#([0-9]*) - [0-9]*\/[0-9]*.*\n([🐟🐈🥚]+\n[🐟🐈🥚]+).*(?s)(\n.*)?"
+    );
 
     let Some(game_match) = game_regex.captures(message) else {
         return Ok(None);
