@@ -4,7 +4,7 @@ use std::env;
 use anyhow::{Context, anyhow, bail};
 use async_stream::try_stream;
 use common::store::CatshiDb;
-use common::store::cf_archive::{CfArchiveEntry, CfArchiveStore, DbCfArchiveStore};
+use common::store::cf_archive::{CfArchiveStore, CreateCfArchiveEntry, DbCfArchiveStore};
 use common::store::user::{DbUser, DbUserStore, UserStore};
 use log::info;
 use serenity::all::{
@@ -66,7 +66,7 @@ struct StreamState {
 fn state_to_row(
     state: &StreamState,
     users_map: &HashMap<String, DbUser>,
-) -> anyhow::Result<CfArchiveEntry> {
+) -> anyhow::Result<CreateCfArchiveEntry> {
     let game_number = state.result.game_number.parse::<i32>()?;
 
     let discord_id = state.user.id.to_string();
@@ -75,8 +75,7 @@ fn state_to_row(
         .get(&discord_id)
         .ok_or(anyhow!("no matching DB user found for {discord_id}"))?;
 
-    Ok(CfArchiveEntry {
-        id: 0,
+    Ok(CreateCfArchiveEntry {
         game_number,
         message_id: state.init_message.id.to_string(),
         posted_at: state.init_message.timestamp.unix_timestamp(),
@@ -160,10 +159,10 @@ pub async fn run(
         .map(|u| (u.discord_id.clone(), u))
         .collect();
 
-    let rows: Vec<CfArchiveEntry> = states
+    let rows: Vec<CreateCfArchiveEntry> = states
         .into_iter()
         .map(|s| state_to_row(&s, &users_map))
-        .collect::<anyhow::Result<Vec<CfArchiveEntry>>>()?;
+        .collect::<anyhow::Result<Vec<CreateCfArchiveEntry>>>()?;
 
     let cf_archive_store = DbCfArchiveStore {};
     cf_archive_store.bulk_insert(&mut tx, rows).await?;

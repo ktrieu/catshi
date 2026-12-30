@@ -23,12 +23,22 @@ pub struct CfArchiveEntry {
     pub grouped: bool,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct CreateCfArchiveEntry {
+    pub game_number: i32,
+    pub message_id: String,
+    pub results: [QuestionResult; 10],
+    pub posted_at: i64,
+    pub user_id: i32,
+    pub grouped: bool,
+}
+
 #[make(Send)]
 pub trait CfArchiveStore {
     async fn bulk_insert(
         &self,
         db: &mut impl DbExecutor,
-        entries: Vec<CfArchiveEntry>,
+        entries: Vec<CreateCfArchiveEntry>,
     ) -> anyhow::Result<()>;
 }
 
@@ -39,7 +49,7 @@ impl CfArchiveStore for DbCfArchiveStore {
     async fn bulk_insert(
         &self,
         db: &mut impl DbExecutor,
-        entries: Vec<CfArchiveEntry>,
+        entries: Vec<CreateCfArchiveEntry>,
     ) -> anyhow::Result<()> {
         // Split into per column arrays then insert via UNNEST
         let mut game_numbers: Vec<i32> = Vec::new();
