@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                INSERT INTO cf_archive (game_number, message_id, results, posted_at, grouped, user_id)\n                SELECT\n                    game_number,\n                    message_id,\n                    results,\n                    to_timestamp(posted_at),\n                    grouped,\n                    user_id\n                FROM UNNEST(\n                    $1::INT[],\n                    $2::TEXT[],\n                    $3::JSONB[],\n                    $4::BIGINT[],\n                    $5::BOOL[],\n                    $6::INT[]\n                ) AS t(game_number, message_id, results, posted_at, grouped, user_id)\n                ON CONFLICT (game_number, message_id, user_id) \n                DO UPDATE SET\n                    results = EXCLUDED.results,\n                    posted_at = EXCLUDED.posted_at,\n                    grouped = EXCLUDED.grouped;\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4Array",
+        "TextArray",
+        "JsonbArray",
+        "Int8Array",
+        "BoolArray",
+        "Int4Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "46a0ded63fe495e3d1c2a340c6db333158cda7ac1934f46248c01e4b5d6f4484"
+}

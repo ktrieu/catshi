@@ -1,8 +1,7 @@
-use serenity::all::MessageId;
-use sqlx::{query, query_as, types::JsonValue};
+use sqlx::{query, types::JsonValue};
 use trait_variant::make;
 
-use crate::store::{CatshiTx, DbExecutor, user::DbUser};
+use crate::store::DbExecutor;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct CfArchiveEntry {
@@ -11,90 +10,79 @@ pub struct CfArchiveEntry {
     pub message_id: String,
     pub results: JsonValue,
     pub posted_at: i64,
-    pub user_ids: Vec<i32>,
+    pub user_id: i32,
+    pub grouped: bool,
 }
 
 #[make(Send)]
 pub trait CfArchiveStore {
-    async fn insert(
+    async fn bulk_insert(
         &self,
-        tx: &mut CatshiTx,
-        game_number: i32,
-        message_id: MessageId,
-        results: &JsonValue,
-        posted_at: i64,
-        users: &[DbUser],
-    ) -> anyhow::Result<CfArchiveEntry>;
+        db: &mut impl DbExecutor,
+        entries: Vec<CfArchiveEntry>,
+    ) -> anyhow::Result<()>;
 }
 
 #[derive(Debug, Clone)]
 pub struct DbCfArchiveStore {}
 
-struct ArchiveRow {
-    id: i32,
-    game_number: i32,
-    message_id: String,
-    results: JsonValue,
-    posted_at: i64,
-}
-
 impl CfArchiveStore for DbCfArchiveStore {
-    async fn insert(
+    async fn bulk_insert(
         &self,
-        tx: &mut CatshiTx,
-        game_number: i32,
-        message_id: MessageId,
-        results: &JsonValue,
-        posted_at: i64,
-        users: &[DbUser],
-    ) -> anyhow::Result<CfArchiveEntry> {
-        let message_id = message_id.to_string();
+        db: &mut impl DbExecutor,
+        entries: Vec<CfArchiveEntry>,
+    ) -> anyhow::Result<()> {
+        // Split into per column arrays then insert via UNNEST
+        let mut game_numbers: Vec<i32> = Vec::new();
+        let mut message_ids: Vec<String> = Vec::new();
+        let mut results: Vec<JsonValue> = Vec::new();
+        let mut posted_ats: Vec<i64> = Vec::new();
+        let mut user_ids: Vec<i32> = Vec::new();
+        let mut groupeds: Vec<bool> = Vec::new();
 
-        let row = query_as!(
-            ArchiveRow,
-            r#"
-            INSERT INTO cf_archive (
-                game_number,
-                message_id,
-                results,
-                posted_at
-            )
-            VALUES ($1, $2, $3, to_timestamp($4))
-            RETURNING
-                id,
-                game_number,
-                message_id,
-                results,
-                EXTRACT(EPOCH FROM posted_at)::BIGINT AS "posted_at!"
-            "#,
-            game_number,
-            message_id,
-            results,
-            posted_at as f64,
-        )
-        .fetch_one(tx.psql())
-        .await?;
-
-        let user_ids: Vec<i32> = users.iter().map(|u| u.id).collect();
+        for e in entries {
+            game_numbers.push(e.game_number);
+            message_ids.push(e.message_id);
+            results.push(e.results);
+            posted_ats.push(e.posted_at);
+            user_ids.push(e.user_id);
+            groupeds.push(e.grouped);
+        }
 
         query!(
             r#"
-            INSERT INTO cf_archive_users (archive_id, user_id)
-            SELECT $1, user_id FROM UNNEST($2::INT[]) AS user_id
+                INSERT INTO cf_archive (game_number, message_id, results, posted_at, grouped, user_id)
+                SELECT
+                    game_number,
+                    message_id,
+                    results,
+                    to_timestamp(posted_at),
+                    grouped,
+                    user_id
+                FROM UNNEST(
+                    $1::INT[],
+                    $2::TEXT[],
+                    $3::JSONB[],
+                    $4::BIGINT[],
+                    $5::BOOL[],
+                    $6::INT[]
+                ) AS t(game_number, message_id, results, posted_at, grouped, user_id)
+                ON CONFLICT (game_number, message_id, user_id) 
+                DO UPDATE SET
+                    results = EXCLUDED.results,
+                    posted_at = EXCLUDED.posted_at,
+                    grouped = EXCLUDED.grouped;
             "#,
-            row.id,
-            &user_ids,
+            &game_numbers,
+            &message_ids,
+            &results,
+            &posted_ats,
+            &groupeds,
+            &user_ids
         )
-        .execute(tx.psql())
+        .execute(db.psql())
         .await?;
 
-        Ok(CfArchiveEntry {
-            id: row.id,
-            game_number: row.game_number,
-            message_id: row.message_id,
-            results: row.results,
-            posted_at: row.posted_at,
-            user_ids,
-        })
+        Ok(())
     }
 }
