@@ -75,9 +75,9 @@ export function GameContributionGraph({
 
   return (
     <div className="w-fit">
-      <div className="mb-4 text-xs text-gray-500">
+      <div className="mb-4 text-center text-xs text-gray-500 md:text-left">
         <div className="mb-1">Unique players</div>
-        <div className="flex flex-wrap gap-x-3 gap-y-1">
+        <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 md:justify-start">
           {legendLabels(maxPlayers).map(({ level, label }) => (
             <span key={level} className="flex items-center gap-1 tabular-nums">
               <span className={`size-3.5 rounded-xs ${LEVEL_CLASSES[level]}`} />
@@ -90,7 +90,7 @@ export function GameContributionGraph({
         ref={gridRef}
         role="group"
         aria-label="Games by unique players"
-        className="text-xs text-gray-500 tabular-nums"
+        className="pr-8 text-xs text-gray-500 tabular-nums md:pr-0"
         onMouseLeave={() => setHovered(null)}
       >
         <div className="flex pl-8" aria-hidden="true">

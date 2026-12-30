@@ -34,7 +34,6 @@ function Catfishing() {
 
   return (
     <section className="py-6">
-      <h1 className="text-3xl font-bold mb-6">CATFISHING</h1>
       {isPending && <p className="text-gray-500">Loading games…</p>}
       {isError && <p className="text-red-600">Failed to load games.</p>}
       {games?.length === 0 && <p>No games yet.</p>}
@@ -62,7 +61,7 @@ function GameBrowser({ games }: { games: CfGameSummary[] }) {
   )
 
   return (
-    <div className="flex items-start gap-12">
+    <div className="flex items-start justify-center gap-12 md:justify-start">
       <GameContributionGraph
         games={games}
         selectedGame={selectedGame}
