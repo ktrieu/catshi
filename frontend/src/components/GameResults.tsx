@@ -52,8 +52,8 @@ export function GameResults({
                   {entry.user.name}
                 </a>
                 {entry.grouped && (
-                  <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">
-                    Joint
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+                    Group
                   </span>
                 )}
               </span>

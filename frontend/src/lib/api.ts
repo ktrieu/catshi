@@ -190,6 +190,7 @@ export interface CfGameSummary {
   game_number: number
   unique_players: number
   avg_score: number
+  has_group: boolean
 }
 
 export const cfGameSummariesQueryOptions = queryOptions({

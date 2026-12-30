@@ -3,6 +3,7 @@ import type { CfGameSummary } from '../lib/api'
 
 const GROUP_SIZE = 10
 const LEVEL_CLASSES = ['bg-gray-100', 'bg-green-200', 'bg-green-400', 'bg-green-600', 'bg-green-800']
+const GROUP_CLASS = 'inset-ring-2 inset-ring-amber-500'
 const MAX_LEVEL = LEVEL_CLASSES.length - 1
 const KEY_STEPS: Record<string, number> = {
   ArrowLeft: -1,
@@ -85,12 +86,16 @@ export function GameContributionGraph({
             </span>
           ))}
         </div>
+        <div className="mt-1 flex items-center justify-center gap-1 md:justify-start">
+          <span className={`size-3.5 rounded-xs ${GROUP_CLASS}`} />
+          Group game
+        </div>
       </div>
       <div
         ref={gridRef}
         role="group"
         aria-label="Games by unique players"
-        className="pr-8 text-xs text-gray-500 tabular-nums md:pr-0"
+        className="mx-auto w-fit pr-8 text-xs text-gray-500 tabular-nums md:mx-0 md:pr-0"
         onMouseLeave={() => setHovered(null)}
       >
         <div className="flex pl-8" aria-hidden="true">
@@ -112,7 +117,8 @@ export function GameContributionGraph({
                 if (gameNumber < earliestGame || gameNumber > latestGame) {
                   return <div key={digit} className="size-6" />
                 }
-                const players = gamesByNumber.get(gameNumber)?.unique_players ?? 0
+                const game = gamesByNumber.get(gameNumber)
+                const players = game?.unique_players ?? 0
                 const selected = gameNumber === selectedGame
                 return (
                   <button
@@ -121,7 +127,7 @@ export function GameContributionGraph({
                     data-game={gameNumber}
                     tabIndex={selected ? 0 : -1}
                     aria-pressed={selected}
-                    aria-label={`Game ${gameNumber}: ${describePlayers(players)}`}
+                    aria-label={`Game ${gameNumber}: ${describePlayers(players)}${game?.has_group ? ', group game' : ''}`}
                     className="group/cell size-6 cursor-pointer p-0.5 outline-none"
                     onClick={() => onSelect(gameNumber)}
                     onKeyDown={(e) => moveFocus(e, gameNumber)}
@@ -131,7 +137,7 @@ export function GameContributionGraph({
                     }}
                   >
                     <span
-                      className={`block size-full rounded-xs group-hover/cell:ring-1 group-hover/cell:ring-black group-focus-visible/cell:ring-2 group-focus-visible/cell:ring-blue-600 ${selected ? 'ring-2 ring-black' : ''} ${LEVEL_CLASSES[levelFor(players, maxPlayers)]}`}
+                      className={`block size-full rounded-xs group-hover/cell:ring-1 group-hover/cell:ring-black group-focus-visible/cell:ring-2 group-focus-visible/cell:ring-blue-600 ${selected ? 'ring-2 ring-black' : ''} ${game?.has_group ? GROUP_CLASS : ''} ${LEVEL_CLASSES[levelFor(players, maxPlayers)]}`}
                     />
                   </button>
                 )
@@ -151,6 +157,7 @@ export function GameContributionGraph({
           <div className="font-semibold">Game #{hovered.gameNumber}</div>
           <div>{describePlayers(hoveredGame?.unique_players ?? 0)}</div>
           {hoveredGame && <div>Average score {hoveredGame.avg_score.toFixed(1)}</div>}
+          {hoveredGame?.has_group && <div>Group game</div>}
         </div>
       )}
     </div>

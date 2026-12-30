@@ -41,6 +41,7 @@ pub struct CfArchiveGameSummary {
     pub game_number: i32,
     pub unique_players: i64,
     pub avg_score: f64,
+    pub has_group: bool,
 }
 
 #[derive(sqlx::FromRow)]
@@ -161,7 +162,8 @@ impl CfArchiveStore for DbCfArchiveStore {
             SELECT
                 game_number,
                 COUNT(DISTINCT user_id) AS "unique_players!",
-                AVG(scores.score)::FLOAT8 AS "avg_score!"
+                AVG(scores.score)::FLOAT8 AS "avg_score!",
+                BOOL_OR(grouped) AS "has_group!"
             FROM cf_archive
             CROSS JOIN LATERAL (
                 SELECT SUM(

@@ -23,6 +23,7 @@ pub struct GameSummaryResponse {
     game_number: i32,
     unique_players: i64,
     avg_score: f64,
+    has_group: bool,
 }
 
 impl From<CfArchiveGameSummary> for GameSummaryResponse {
@@ -31,6 +32,7 @@ impl From<CfArchiveGameSummary> for GameSummaryResponse {
             game_number: value.game_number,
             unique_players: value.unique_players,
             avg_score: value.avg_score,
+            has_group: value.has_group,
         }
     }
 }
