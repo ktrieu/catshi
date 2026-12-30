@@ -13,6 +13,7 @@ fn question_result_from_char(value: char) -> Option<QuestionResult> {
 
 #[derive(Debug)]
 pub struct ParseResult {
+    pub headline: String,
     pub game_number: String,
     pub results: [QuestionResult; 10],
     pub message: String,
@@ -21,7 +22,7 @@ pub struct ParseResult {
 pub fn parse_message(message: &str) -> anyhow::Result<Option<ParseResult>> {
     let game_regex = regex!(
         r"(?x)
-        catfishing\.net .* \n
+        catfishing\.net (?<headline> .*) \n
         \#(?<game_number>[0-9]*)\ -\ [0-9.]*/[0-9]* .* \n
         (?<results>
             (?: [\p{Extended_Pictographic}0] [\p{Emoji_Modifier}\x{FE0F}\x{20E3}]* ){1,5} \n
@@ -51,26 +52,26 @@ pub fn parse_message(message: &str) -> anyhow::Result<Option<ParseResult>> {
     let additional = game_match.name("message").map_or("", |m| m.as_str());
 
     Ok(Some(ParseResult {
+        headline: game_match["headline"].trim().to_string(),
         game_number: game_number.to_string(),
         results,
         message: additional.trim().to_string(),
     }))
 }
 
-pub fn is_group_cf(messages: &Vec<String>) -> bool {
+pub fn is_group_cf(headline: &str, messages: &[String]) -> bool {
     // Some bullshit heuristics here:
-    let Some(first_msg) = messages.get(0).cloned() else {
-        return false;
-    };
+    let headline_is_group = headline
+        .to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|word| matches!(word, "group" | "joint" | "with"));
 
-    let first_msg = first_msg.to_lowercase();
-
-    if first_msg.starts_with("||") {
-        // People don't announce joint in spoilers
-        return false;
-    }
-
-    return first_msg.starts_with("joint") || first_msg.starts_with("with");
+    // People don't announce joint in spoilers, so messages starting with "||" never match
+    headline_is_group
+        || messages.iter().take(2).any(|msg| {
+            let msg = msg.to_lowercase();
+            msg.starts_with("joint") || msg.starts_with("with")
+        })
 }
 
 #[cfg(test)]
@@ -87,6 +88,32 @@ mod tests {
         assert_eq!(parsed.results[2], QuestionResult::Cat);
         assert_eq!(parsed.results[9], QuestionResult::Egg);
         assert_eq!(parsed.message, "joint");
+    }
+
+    #[test]
+    fn parses_headline() {
+        let parsed = parse_message(
+            "catfishing.net (group effort)\n#896 - 9.5/10 🎉\n🐈🐈🐈🐈🐈\n🐈🐈🐈🥚🐈",
+        )
+        .unwrap()
+        .unwrap();
+
+        assert_eq!(parsed.headline, "(group effort)");
+        assert_eq!(parsed.game_number, "896");
+        assert_eq!(parsed.results[8], QuestionResult::Egg);
+        assert_eq!(parsed.message, "");
+        assert!(is_group_cf(&parsed.headline, &[parsed.message]));
+    }
+
+    #[test]
+    fn group_cf_checks_first_two_messages() {
+        let messages = |msgs: &[&str]| msgs.iter().map(|m| m.to_string()).collect::<Vec<_>>();
+
+        assert!(is_group_cf("", &messages(&["Joint with bob"])));
+        assert!(is_group_cf("", &messages(&["", "with bob"])));
+        assert!(!is_group_cf("", &messages(&["", "nice", "with bob"])));
+        assert!(!is_group_cf("", &messages(&["||joint||"])));
+        assert!(!is_group_cf("(without hints)", &[]));
     }
 
     #[test]

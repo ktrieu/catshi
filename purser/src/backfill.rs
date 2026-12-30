@@ -81,7 +81,7 @@ fn state_to_row(
         posted_at: state.init_message.timestamp.unix_timestamp(),
         results: state.result.results,
         user_id: user.id,
-        grouped: is_group_cf(&state.messages),
+        grouped: is_group_cf(&state.result.headline, &state.messages),
     })
 }
 
