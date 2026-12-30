@@ -32,6 +32,11 @@ pub trait UserStore {
         db: &mut impl DbExecutor,
         discord_id: &UserId,
     ) -> anyhow::Result<Option<DbUser>>;
+    async fn get_by_discord_ids(
+        &self,
+        db: &mut impl DbExecutor,
+        discord_ids: Vec<UserId>,
+    ) -> anyhow::Result<Vec<DbUser>>;
     async fn get_by_id(&self, db: &mut impl DbExecutor, id: i32) -> anyhow::Result<DbUser>;
     async fn get_by_ids(
         &self,
@@ -111,6 +116,33 @@ impl UserStore for DbUserStore {
         .await?;
 
         Ok(user)
+    }
+
+    async fn get_by_discord_ids(
+        &self,
+        db: &mut impl DbExecutor,
+        discord_ids: Vec<UserId>,
+    ) -> anyhow::Result<Vec<DbUser>> {
+        let discord_ids: Vec<String> = discord_ids.iter().map(|id| id.to_string()).collect();
+
+        let users = query_as!(
+            DbUser,
+            r#"
+            SELECT
+                id,
+                name,
+                discord_id,
+                cash_balance
+            FROM users
+            WHERE
+                discord_id = ANY($1)
+            "#,
+            &discord_ids,
+        )
+        .fetch_all(db.psql())
+        .await?;
+
+        Ok(users)
     }
 
     async fn get_by_id(&self, db: &mut impl DbExecutor, id: i32) -> anyhow::Result<DbUser> {
