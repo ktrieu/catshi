@@ -1,5 +1,8 @@
 use serde::{Deserialize, Serialize};
-use sqlx::{query, query_as, types::JsonValue};
+use sqlx::{
+    query, query_as,
+    types::{Json, JsonValue},
+};
 use trait_variant::make;
 
 use crate::store::DbExecutor;
@@ -40,6 +43,31 @@ pub struct CfArchiveGameSummary {
     pub avg_score: f64,
 }
 
+#[derive(sqlx::FromRow)]
+struct CfArchiveRow {
+    id: i32,
+    game_number: i32,
+    message_id: String,
+    results: Json<[QuestionResult; 10]>,
+    posted_at: i64,
+    user_id: i32,
+    grouped: bool,
+}
+
+impl From<CfArchiveRow> for CfArchiveEntry {
+    fn from(row: CfArchiveRow) -> Self {
+        Self {
+            id: row.id,
+            game_number: row.game_number,
+            message_id: row.message_id,
+            results: row.results.0,
+            posted_at: row.posted_at,
+            user_id: row.user_id,
+            grouped: row.grouped,
+        }
+    }
+}
+
 #[make(Send)]
 pub trait CfArchiveStore {
     async fn bulk_insert(
@@ -52,6 +80,12 @@ pub trait CfArchiveStore {
         &self,
         db: &mut impl DbExecutor,
     ) -> anyhow::Result<Vec<CfArchiveGameSummary>>;
+
+    async fn get_by_game_number(
+        &self,
+        db: &mut impl DbExecutor,
+        game_number: i32,
+    ) -> anyhow::Result<Vec<CfArchiveEntry>>;
 }
 
 #[derive(Debug, Clone)]
@@ -147,5 +181,32 @@ impl CfArchiveStore for DbCfArchiveStore {
         .await?;
 
         Ok(summaries)
+    }
+
+    async fn get_by_game_number(
+        &self,
+        db: &mut impl DbExecutor,
+        game_number: i32,
+    ) -> anyhow::Result<Vec<CfArchiveEntry>> {
+        let rows = query_as!(
+            CfArchiveRow,
+            r#"
+            SELECT
+                id,
+                game_number,
+                message_id,
+                results AS "results: Json<[QuestionResult; 10]>",
+                EXTRACT(EPOCH FROM posted_at)::BIGINT AS "posted_at!",
+                user_id,
+                grouped
+            FROM cf_archive
+            WHERE game_number = $1
+            "#,
+            game_number,
+        )
+        .fetch_all(db.psql())
+        .await?;
+
+        Ok(rows.into_iter().map(Into::into).collect())
     }
 }

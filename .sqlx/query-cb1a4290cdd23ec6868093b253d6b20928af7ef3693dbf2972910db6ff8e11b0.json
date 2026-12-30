@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                id,\n                game_number,\n                message_id,\n                results AS \"results: Json<[QuestionResult; 10]>\",\n                EXTRACT(EPOCH FROM posted_at)::BIGINT AS \"posted_at!\",\n                user_id,\n                grouped\n            FROM cf_archive\n            WHERE game_number = $1\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
+        "name": "game_number",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 2,
+        "name": "message_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "results: Json<[QuestionResult; 10]>",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 4,
+        "name": "posted_at!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "user_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 6,
+        "name": "grouped",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "cb1a4290cdd23ec6868093b253d6b20928af7ef3693dbf2972910db6ff8e11b0"
+}

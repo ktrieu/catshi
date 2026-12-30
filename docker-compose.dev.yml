@@ -16,6 +16,7 @@ services:
       - POSTGRES_URL=postgres://catshi:catshi@postgres:5432/catshi
       - SQLX_OFFLINE=true
       - DEV_AUTH=1
+      - CF_ARCHIVE_CHANNEL_ID=880846217565851708
     volumes:
       - ./api:/app/api
       - ./bot:/app/bot

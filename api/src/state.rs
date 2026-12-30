@@ -21,14 +21,21 @@ pub struct AppState {
     pub position_store: DbPositionStore,
     pub transfer_store: DbTransferStore,
     pub guild_id: String,
+    pub cf_archive_channel_id: String,
     pub http: Arc<Http>,
 }
 
 impl AppState {
-    pub fn new(db: Arc<CatshiDb>, guild_id: String, http: Arc<Http>) -> Self {
+    pub fn new(
+        db: Arc<CatshiDb>,
+        guild_id: String,
+        cf_archive_channel_id: String,
+        http: Arc<Http>,
+    ) -> Self {
         Self {
             db,
             guild_id,
+            cf_archive_channel_id,
             http,
             cf_store: DbCatfishingStore {},
             cf_archive_store: DbCfArchiveStore {},
