@@ -42,6 +42,7 @@ pub struct CfArchiveGameSummary {
     pub unique_players: i64,
     pub avg_score: f64,
     pub has_group: bool,
+    pub played_by_user: bool,
 }
 
 #[derive(sqlx::FromRow)]
@@ -80,6 +81,7 @@ pub trait CfArchiveStore {
     async fn list_game_summaries(
         &self,
         db: &mut impl DbExecutor,
+        user_id: i32,
     ) -> anyhow::Result<Vec<CfArchiveGameSummary>>;
 
     async fn get_by_game_number(
@@ -155,6 +157,7 @@ impl CfArchiveStore for DbCfArchiveStore {
     async fn list_game_summaries(
         &self,
         db: &mut impl DbExecutor,
+        user_id: i32,
     ) -> anyhow::Result<Vec<CfArchiveGameSummary>> {
         let summaries = query_as!(
             CfArchiveGameSummary,
@@ -163,7 +166,8 @@ impl CfArchiveStore for DbCfArchiveStore {
                 game_number,
                 COUNT(DISTINCT user_id) AS "unique_players!",
                 AVG(scores.score)::FLOAT8 AS "avg_score!",
-                BOOL_OR(grouped) AS "has_group!"
+                BOOL_OR(grouped) AS "has_group!",
+                BOOL_OR(user_id = $1) AS "played_by_user!"
             FROM cf_archive
             CROSS JOIN LATERAL (
                 SELECT SUM(
@@ -178,6 +182,7 @@ impl CfArchiveStore for DbCfArchiveStore {
             GROUP BY game_number
             ORDER BY game_number DESC
             "#,
+            user_id,
         )
         .fetch_all(db.psql())
         .await?;

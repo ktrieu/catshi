@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { CfGameSummary } from '../lib/api'
+import { DropdownMenu } from './DropdownMenu'
 
 const GROUP_SIZE = 10
 const LEVEL_CLASSES = ['bg-gray-100', 'bg-green-200', 'bg-green-400', 'bg-green-600', 'bg-green-800']
 const GROUP_CLASS = 'inset-ring-2 inset-ring-amber-500'
+const PLAYED_CLASS = 'size-2 rounded-full bg-fuchsia-600 ring-1 ring-white'
 const MAX_LEVEL = LEVEL_CLASSES.length - 1
 const KEY_STEPS: Record<string, number> = {
   ArrowLeft: -1,
@@ -52,6 +54,7 @@ export function GameContributionGraph({
 }) {
   const gridRef = useRef<HTMLDivElement>(null)
   const [hovered, setHovered] = useState<HoveredGame | null>(null)
+  const [highlightPlayed, setHighlightPlayed] = useState(false)
 
   const gamesByNumber = new Map(games.map((g) => [g.game_number, g]))
   const latestGame = games.reduce((max, g) => Math.max(max, g.game_number), 0)
@@ -76,6 +79,18 @@ export function GameContributionGraph({
 
   return (
     <div className="w-fit">
+      <div className="mb-4 flex justify-center md:justify-start">
+        <DropdownMenu label="Options">
+          <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 whitespace-nowrap hover:bg-gray-100">
+            <input
+              type="checkbox"
+              checked={highlightPlayed}
+              onChange={(e) => setHighlightPlayed(e.target.checked)}
+            />
+            Highlight games I've played
+          </label>
+        </DropdownMenu>
+      </div>
       <div className="mb-4 text-center text-xs text-gray-500 md:text-left">
         <div className="mb-1">Unique players</div>
         <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 md:justify-start">
@@ -90,6 +105,14 @@ export function GameContributionGraph({
           <span className={`size-3.5 rounded-xs ${GROUP_CLASS}`} />
           Group game
         </div>
+        {highlightPlayed && (
+          <div className="mt-1 flex items-center justify-center gap-1 md:justify-start">
+            <span className="flex size-3.5 items-center justify-center">
+              <span className={PLAYED_CLASS} />
+            </span>
+            Played by you
+          </div>
+        )}
       </div>
       <div
         ref={gridRef}
@@ -120,6 +143,7 @@ export function GameContributionGraph({
                 const game = gamesByNumber.get(gameNumber)
                 const players = game?.unique_players ?? 0
                 const selected = gameNumber === selectedGame
+                const markPlayed = highlightPlayed && !!game?.played_by_user
                 return (
                   <button
                     key={digit}
@@ -127,7 +151,7 @@ export function GameContributionGraph({
                     data-game={gameNumber}
                     tabIndex={selected ? 0 : -1}
                     aria-pressed={selected}
-                    aria-label={`Game ${gameNumber}: ${describePlayers(players)}${game?.has_group ? ', group game' : ''}`}
+                    aria-label={`Game ${gameNumber}: ${describePlayers(players)}${game?.has_group ? ', group game' : ''}${markPlayed ? ', played by you' : ''}`}
                     className="group/cell size-6 cursor-pointer p-0.5 outline-none"
                     onClick={() => onSelect(gameNumber)}
                     onKeyDown={(e) => moveFocus(e, gameNumber)}
@@ -137,8 +161,10 @@ export function GameContributionGraph({
                     }}
                   >
                     <span
-                      className={`block size-full rounded-xs group-hover/cell:ring-1 group-hover/cell:ring-black group-focus-visible/cell:ring-2 group-focus-visible/cell:ring-blue-600 ${selected ? 'ring-2 ring-black' : ''} ${game?.has_group ? GROUP_CLASS : ''} ${LEVEL_CLASSES[levelFor(players, maxPlayers)]}`}
-                    />
+                      className={`flex size-full items-center justify-center rounded-xs group-hover/cell:ring-1 group-hover/cell:ring-black group-focus-visible/cell:ring-2 group-focus-visible/cell:ring-blue-600 ${selected ? 'ring-2 ring-black' : ''} ${game?.has_group ? GROUP_CLASS : ''} ${LEVEL_CLASSES[levelFor(players, maxPlayers)]}`}
+                    >
+                      {markPlayed && <span className={PLAYED_CLASS} />}
+                    </span>
                   </button>
                 )
               })}

@@ -24,6 +24,7 @@ pub struct GameSummaryResponse {
     unique_players: i64,
     avg_score: f64,
     has_group: bool,
+    played_by_user: bool,
 }
 
 impl From<CfArchiveGameSummary> for GameSummaryResponse {
@@ -33,19 +34,20 @@ impl From<CfArchiveGameSummary> for GameSummaryResponse {
             unique_players: value.unique_players,
             avg_score: value.avg_score,
             has_group: value.has_group,
+            played_by_user: value.played_by_user,
         }
     }
 }
 
 pub async fn list_game_summaries(
     State(state): State<AppState>,
-    _user: CurrentUser,
+    CurrentUser(user): CurrentUser,
 ) -> HandlerResult<Json<Vec<GameSummaryResponse>>> {
     let mut conn = state.db.conn().await?;
 
     let summaries = state
         .cf_archive_store
-        .list_game_summaries(&mut conn)
+        .list_game_summaries(&mut conn, user.id)
         .await?;
 
     Ok(Json(summaries.into_iter().map(Into::into).collect()))
