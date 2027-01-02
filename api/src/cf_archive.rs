@@ -23,6 +23,8 @@ pub struct GameSummaryResponse {
     game_number: i32,
     unique_players: i64,
     avg_score: f64,
+    median_score: f64,
+    max_score: f64,
     has_group: bool,
     played_by_user: bool,
 }
@@ -33,6 +35,8 @@ impl From<CfArchiveGameSummary> for GameSummaryResponse {
             game_number: value.game_number,
             unique_players: value.unique_players,
             avg_score: value.avg_score,
+            median_score: value.median_score,
+            max_score: value.max_score,
             has_group: value.has_group,
             played_by_user: value.played_by_user,
         }

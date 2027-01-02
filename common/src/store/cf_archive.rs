@@ -41,6 +41,8 @@ pub struct CfArchiveGameSummary {
     pub game_number: i32,
     pub unique_players: i64,
     pub avg_score: f64,
+    pub median_score: f64,
+    pub max_score: f64,
     pub has_group: bool,
     pub played_by_user: bool,
 }
@@ -166,6 +168,8 @@ impl CfArchiveStore for DbCfArchiveStore {
                 game_number,
                 COUNT(DISTINCT user_id) AS "unique_players!",
                 AVG(scores.score)::FLOAT8 AS "avg_score!",
+                PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY scores.score::FLOAT8) AS "median_score!",
+                MAX(scores.score)::FLOAT8 AS "max_score!",
                 BOOL_OR(grouped) AS "has_group!",
                 BOOL_OR(user_id = $1) AS "played_by_user!"
             FROM cf_archive

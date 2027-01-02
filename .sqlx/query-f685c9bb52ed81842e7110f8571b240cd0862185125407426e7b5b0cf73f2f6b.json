@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                game_number,\n                COUNT(DISTINCT user_id) AS \"unique_players!\",\n                AVG(scores.score)::FLOAT8 AS \"avg_score!\",\n                PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY scores.score::FLOAT8) AS \"median_score!\",\n                MAX(scores.score)::FLOAT8 AS \"max_score!\",\n                BOOL_OR(grouped) AS \"has_group!\",\n                BOOL_OR(user_id = $1) AS \"played_by_user!\"\n            FROM cf_archive\n            CROSS JOIN LATERAL (\n                SELECT SUM(\n                    CASE result\n                        WHEN 'cat' THEN 1\n                        WHEN 'egg' THEN 0.5\n                        ELSE 0\n                    END\n                ) AS score\n                FROM jsonb_array_elements_text(results) AS result\n            ) AS scores\n            GROUP BY game_number\n            ORDER BY game_number DESC\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "game_number",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
+        "name": "unique_players!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 2,
+        "name": "avg_score!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 3,
+        "name": "median_score!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 4,
+        "name": "max_score!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 5,
+        "name": "has_group!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 6,
+        "name": "played_by_user!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "f685c9bb52ed81842e7110f8571b240cd0862185125407426e7b5b0cf73f2f6b"
+}

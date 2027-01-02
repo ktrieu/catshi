@@ -190,6 +190,8 @@ export interface CfGameSummary {
   game_number: number
   unique_players: number
   avg_score: number
+  median_score: number
+  max_score: number
   has_group: boolean
   played_by_user: boolean
 }
