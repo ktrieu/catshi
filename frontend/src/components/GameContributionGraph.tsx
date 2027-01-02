@@ -25,19 +25,6 @@ function levelFor(players: number, maxPlayers: number): number {
   return Math.ceil((players / maxPlayers) * MAX_LEVEL)
 }
 
-function legendLabels(maxPlayers: number): { level: number; label: string }[] {
-  const countsByLevel = new Map<number, number[]>()
-  for (let players = 0; players <= maxPlayers; players++) {
-    const level = levelFor(players, maxPlayers)
-    countsByLevel.set(level, [...(countsByLevel.get(level) ?? []), players])
-  }
-  return [...countsByLevel].map(([level, counts]) => {
-    const first = counts[0]
-    const last = counts[counts.length - 1]
-    return { level, label: first === last ? `${first}` : `${first}–${last}` }
-  })
-}
-
 function describePlayers(players: number): string {
   if (players === 0) return 'No players'
   return `${players} ${players === 1 ? 'player' : 'players'}`
@@ -79,7 +66,7 @@ export function GameContributionGraph({
 
   return (
     <div className="w-fit">
-      <div className="mb-4 flex justify-center md:justify-start">
+      <div className="mb-3 md:mb-4">
         <DropdownMenu label="Options">
           <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 whitespace-nowrap hover:bg-gray-100">
             <input
@@ -91,22 +78,13 @@ export function GameContributionGraph({
           </label>
         </DropdownMenu>
       </div>
-      <div className="mb-4 text-center text-xs text-gray-500 md:text-left">
-        <div className="mb-1">Unique players</div>
-        <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 md:justify-start">
-          {legendLabels(maxPlayers).map(({ level, label }) => (
-            <span key={level} className="flex items-center gap-1 tabular-nums">
-              <span className={`size-3.5 rounded-xs ${LEVEL_CLASSES[level]}`} />
-              {label}
-            </span>
-          ))}
-        </div>
-        <div className="mt-1 flex items-center justify-center gap-1 md:justify-start">
+      <div className="mb-4 flex items-center gap-3 text-xs text-gray-500">
+        <div className="flex items-center gap-1">
           <span className={`size-3.5 rounded-xs ${GROUP_CLASS}`} />
           Group game
         </div>
         {highlightPlayed && (
-          <div className="mt-1 flex items-center justify-center gap-1 md:justify-start">
+          <div className="flex items-center gap-1">
             <span className="flex size-3.5 items-center justify-center">
               <span className={PLAYED_CLASS} />
             </span>
@@ -118,7 +96,7 @@ export function GameContributionGraph({
         ref={gridRef}
         role="group"
         aria-label="Games by unique players"
-        className="mx-auto w-fit pr-8 text-xs text-gray-500 tabular-nums md:mx-0 md:pr-0"
+        className="w-fit text-xs text-gray-500 tabular-nums"
         onMouseLeave={() => setHovered(null)}
       >
         <div className="flex pl-8" aria-hidden="true">

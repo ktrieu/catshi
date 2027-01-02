@@ -42,7 +42,7 @@ export function DropdownMenu({ label, children }: { label: string; children: Rea
       <div
         id={panelId}
         hidden={!open}
-        className="absolute top-full left-1/2 z-10 mt-1 -translate-x-1/2 rounded border border-gray-200 bg-white p-1 shadow-lg md:left-0 md:translate-x-0"
+        className="absolute top-full left-0 z-10 mt-1 rounded border border-gray-200 bg-white p-1 shadow-lg"
       >
         {children}
       </div>
